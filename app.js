@@ -9,7 +9,7 @@ const TITLE = ALL.find(f => f.title) || ALL[0];
 const CHOICE = f => ['select', 'radio', 'chips'].includes(f.type);
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const fmtDate = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const show = v => Array.isArray(v) ? v.join(', ') : (v ?? '');
+const show = v => Array.isArray(v) ? (v.length && typeof v[0] === 'object' ? v.length + '' : v.join(', ')) : (v ?? '');
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -59,8 +59,8 @@ $('signOut').addEventListener('click', () => { store.del('lb_session'); me = nul
 
 /* ---------- views ---------- */
 const VIEWS = () => me.role === 'admin'
-  ? [['results', 'Live results'], ['visit', 'New visit'], ['team', 'Team']]
-  : [['visit', 'New visit'], ['mine', 'My visits']];
+  ? [['results', 'Live results'], ['visit', 'New entry'], ['team', 'Team']]
+  : [['mine', 'My entries'], ['visit', 'New entry']];
 function route() {
   if (!me) return;
   const vs = VIEWS(); let v = location.hash.slice(1);
@@ -85,47 +85,77 @@ function alertGone() { me = null; clearInterval(pollT); showOnly('gateLogin'); $
 const setDot = (c) => { $('dot').className = 'dot ' + c; };
 
 /* ---------- form ---------- */
-function fieldHTML(f) {
+const REP = ALL.filter(f => f.type === 'repeat');
+const rowTitle = (rf, row) => { const t = rf.fields.find(x => x.title) || rf.fields[0]; return row?.[t.id] || ''; };
+function fieldHTML(f, pre = '') {
+  if (f.type === 'repeat') return `<div class="fld full" id="grp_${f.id}" tabindex="-1">${esc(f.label)}<div id="rows_${f.id}"></div><button type="button" class="btn ghost addrow" data-add="${f.id}">+ ${esc(f.add || 'Add')}</button></div>`;
+  const id = pre + f.id;
   const req = f.required ? ' <span class="req">*</span>' : '';
   const wide = f.full || f.type === 'chips' || f.type === 'radio' || f.type === 'textarea';
   const cls = 'fld' + (wide ? ' full' : '');
   if (f.type === 'chips' || f.type === 'radio') {
     const t = f.type === 'chips' ? 'checkbox' : 'radio';
-    return `<div class="${cls}" id="grp_${f.id}" tabindex="-1">${esc(f.label)}${req}<div class="chips">${(f.options || []).map(o => `<input type="${t}" name="${f.id}" id="${f.id}_${slug(o)}" value="${esc(o)}"><label for="${f.id}_${slug(o)}">${esc(o)}</label>`).join('')}</div></div>`;
+    return `<div class="${cls}" id="grp_${id}" tabindex="-1">${esc(f.label)}${req}<div class="chips">${(f.options || []).map(o => `<input type="${t}" name="${id}" id="${id}_${slug(o)}" value="${esc(o)}"><label for="${id}_${slug(o)}">${esc(o)}</label>`).join('')}</div></div>`;
   }
   let input;
-  if (f.type === 'select') input = `<select id="${f.id}"><option value="">—</option>${(f.options || []).map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
-  else if (f.type === 'textarea') input = `<textarea id="${f.id}"></textarea>`;
+  if (f.type === 'select') input = `<select id="${id}">${f.default ? '' : '<option value="">—</option>'}${(f.options || []).map(o => `<option${o === f.default ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (f.type === 'textarea') input = `<textarea id="${id}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}></textarea>`;
   else {
     const im = { number: ' inputmode="decimal" step="any"', tel: ' inputmode="tel"', email: ' inputmode="email"', url: ' inputmode="url"' }[f.type] || '';
-    input = `<input id="${f.id}" type="${f.type || 'text'}"${im}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}>`;
+    input = `<input id="${id}" type="${f.type || 'text'}"${im}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}>`;
   }
   return `<label class="${cls}">${esc(f.label)}${req}${input}</label>`;
 }
-$('sections').innerHTML = SECTIONS.map(s => `<fieldset><legend>${esc(s.title)}</legend><div class="grid">${s.fields.map(fieldHTML).join('')}</div></fieldset>`).join('');
+$('sections').innerHTML = SECTIONS.map(s => `<fieldset><legend>${esc(s.title)}</legend><div class="grid">${s.fields.map(f => fieldHTML(f)).join('')}</div></fieldset>`).join('');
 
-function readForm() {
+/* repeat rows */
+let rowSeq = 0;
+function addRow(rf, data) {
+  const k = 'r' + (++rowSeq) + '_', box = $('rows_' + rf.id);
+  const div = document.createElement('div'); div.className = 'rep-row'; div.dataset.k = k;
+  div.innerHTML = `<h4>${esc(rf.label.replace(/s$/, ''))} ${box.children.length + 1}</h4><button type="button" class="btn ghost rm" data-rm>Remove</button><div class="grid">${rf.fields.map(x => fieldHTML(x, k)).join('')}</div>`;
+  box.appendChild(div);
+  if (data) setFields(rf.fields, data, k);
+  return div;
+}
+function renumber(rf) { [...$('rows_' + rf.id).children].forEach((d, i) => d.querySelector('h4').textContent = rf.label.replace(/s$/, '') + ' ' + (i + 1)); }
+$('sections').addEventListener('click', e => {
+  const a = e.target.closest('[data-add]');
+  if (a) { const rf = REP.find(x => x.id === a.dataset.add); const d = addRow(rf); d.querySelector('input,select,textarea')?.focus(); saveDraft(); return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { const d = rm.closest('.rep-row'), rf = REP.find(x => $('rows_' + x.id).contains(d)); d.remove(); renumber(rf); saveDraft(); }
+});
+function getFields(fields, pre = '') {
   const o = {};
-  for (const f of ALL) {
-    if (f.type === 'chips') o[f.id] = [...document.querySelectorAll(`input[name="${f.id}"]:checked`)].map(e => e.value);
-    else if (f.type === 'radio') o[f.id] = document.querySelector(`input[name="${f.id}"]:checked`)?.value || '';
-    else { const v = $(f.id).value.trim(); o[f.id] = f.type === 'number' ? (v === '' ? null : Number(v)) : v; }
+  for (const f of fields) {
+    const id = pre + f.id;
+    if (f.type === 'repeat') o[f.id] = [...$('rows_' + f.id).children].map(d => getFields(f.fields, d.dataset.k)).filter(r => Object.values(r).some(v => v !== '' && v != null && !(Array.isArray(v) && !v.length) && v !== (f.fields.find(x => x.default)?.default)));
+    else if (f.type === 'chips') o[f.id] = [...document.querySelectorAll(`input[name="${id}"]:checked`)].map(e => e.value);
+    else if (f.type === 'radio') o[f.id] = document.querySelector(`input[name="${id}"]:checked`)?.value || '';
+    else { const v = $(id).value.trim(); o[f.id] = f.type === 'number' ? (v === '' ? null : Number(v)) : v; }
   }
   return o;
 }
-function fillForm(o) {
-  for (const f of ALL) {
-    if (f.type === 'chips' || f.type === 'radio') document.querySelectorAll(`input[name="${f.id}"]`).forEach(e => e.checked = f.type === 'radio' ? o[f.id] === e.value : (o[f.id] || []).includes(e.value));
-    else $(f.id).value = o[f.id] ?? '';
+function setFields(fields, o, pre = '') {
+  for (const f of fields) {
+    const id = pre + f.id;
+    if (f.type === 'repeat') { $('rows_' + f.id).innerHTML = ''; const rs = o[f.id] || []; rs.forEach(r => addRow(f, r)); if (!rs.length) addRow(f); }
+    else if (f.type === 'chips' || f.type === 'radio') document.querySelectorAll(`input[name="${id}"]`).forEach(e => e.checked = f.type === 'radio' ? o[f.id] === e.value : (o[f.id] || []).includes(e.value));
+    else $(id).value = o[f.id] ?? (f.default || '');
   }
 }
-function resetForm() { $('f').reset(); editing = null; $('editBanner').classList.add('hide'); $('save').textContent = 'Save visit'; store.del('lb_draft'); }
+const readForm = () => getFields(ALL);
+const fillForm = o => setFields(ALL, o);
+function clearRows() { for (const rf of REP) $('rows_' + rf.id).innerHTML = ''; }
+function resetForm() { $('f').reset(); clearRows(); for (const rf of REP) addRow(rf); editing = null; $('editBanner').classList.add('hide'); $('save').textContent = 'Save entry'; store.del('lb_draft'); }
 const msg = (t, c) => { $('msg').textContent = t; $('msg').className = 'msg ' + (c || ''); };
 
 // keep an unsent draft on the phone
-$('f').addEventListener('input', () => store.set('lb_draft', { editing, data: readForm() }));
+const saveDraft = () => store.set('lb_draft', { editing, data: readForm() });
+$('f').addEventListener('input', saveDraft);
 const draft = store.get('lb_draft', null);
-if (draft?.data) { fillForm(draft.data); if (draft.editing) { editing = draft.editing; $('editBanner').classList.remove('hide'); $('save').textContent = 'Update visit'; } }
+for (const rf of REP) addRow(rf);
+if (draft?.data) { fillForm(draft.data); if (draft.editing) { editing = draft.editing; $('editBanner').classList.remove('hide'); $('save').textContent = 'Update entry'; } }
 
 /* outbox: visits saved while offline are sent when the signal is back */
 const outbox = () => store.get('lb_outbox', []);
@@ -152,13 +182,20 @@ $('f').addEventListener('submit', async e => {
     const v = o[f.id], empty = v == null || v === '' || (Array.isArray(v) && !v.length);
     if (f.required && empty) { msg(`Fill in “${f.label}”.`, 'err'); ($(f.id) || $('grp_' + f.id))?.focus(); return; }
     if (f.type === 'url' && v && !/^https:\/\//i.test(v)) { msg(`“${f.label}” should start with https://`, 'err'); $(f.id).focus(); return; }
+    if (f.type === 'repeat') {
+      const divs = [...$('rows_' + f.id).children];
+      for (const d of divs) { const r = getFields(f.fields, d.dataset.k);
+        const filled = Object.entries(r).some(([k, x]) => x !== '' && x != null && x !== f.fields.find(y => y.id === k)?.default);
+        if (!filled) continue;
+        for (const sf of f.fields) if (sf.required && (r[sf.id] == null || r[sf.id] === '')) { msg(`Fill in “${sf.label}” for each ${f.label.replace(/s$/, '')}.`, 'err'); $(d.dataset.k + sf.id)?.focus(); return; } }
+    }
   }
   const id = editing || uuid();
   const btn = $('save'); btn.disabled = true; msg('Saving…');
   try {
     await rpc('save_visit', { p_code: me.code, p_id: id, p_data: o });
     resetForm(); msg('Saved ✓ ' + show(o[TITLE.id]), 'ok'); setDot('on');
-    if (me.role === 'admin') loadResults();
+    if (me.role === 'admin') loadResults(); else { loadMine(); }
   } catch (err) {
     if (err.server) { msg('Not saved: ' + err.message, 'err'); authFail(err); }
     else { const q = outbox().filter(x => x.id !== id); q.push({ id, data: o }); store.set('lb_outbox', q); resetForm(); showOutbox(); setDot('bad'); msg('No signal — kept on this phone, will send automatically.', 'ok'); }
@@ -166,6 +203,7 @@ $('f').addEventListener('submit', async e => {
   btn.disabled = false; scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(() => { if (/ok/.test($('msg').className)) msg(''); }, 6000);
 });
+$('newEntry').addEventListener('click', () => { if (editing) resetForm(); msg(''); });
 $('clear').addEventListener('click', () => { resetForm(); msg(''); });
 
 /* ---------- rep: my visits ---------- */
@@ -198,6 +236,7 @@ function bars(el, entries) {
 }
 function tally(list, f) {
   const c = {}; for (const r of list) { const v = r.data?.[f.id]; for (const x of (Array.isArray(v) ? v : [v])) if (x) c[x] = (c[x] || 0) + 1; }
+  if (!f.options) { const n = {}; for (const k of Object.keys(c)) { const kk = k.trim(); n[kk] = (n[kk] || 0) + c[k]; } for (const k in c) delete c[k]; Object.assign(c, n); }
   const order = f.options ? f.options.filter(o => c[o]).concat(Object.keys(c).filter(k => !f.options.includes(k))) : Object.keys(c).sort((a, b) => c[b] - c[a]);
   return order.map(k => [k, c[k]]);
 }
@@ -216,7 +255,7 @@ function render() {
   $('kVisits').textContent = f.length;
   $('kToday').textContent = f.filter(r => ts(r) >= d0.getTime()).length;
   $('kWeek').textContent = f.filter(r => ts(r) >= w0.getTime()).length;
-  $('headline').textContent = f.length ? `${f.length} visit${f.length === 1 ? '' : 's'}` : 'Live results';
+  $('headline').textContent = f.length ? `${f.length} client${f.length === 1 ? '' : 's'} visited` : 'Live results';
 
   const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(d0); d.setDate(d.getDate() - i); days.push(d); }
   const dc = {}; for (const r of f) { const k = ymd(new Date(r.created_at)); dc[k] = (dc[k] || 0) + 1; }
@@ -232,11 +271,30 @@ function render() {
       const v = f.map(r => r.data?.[fl.id]).filter(x => typeof x === 'number');
       const sum = v.reduce((s, x) => s + x, 0);
       el.innerHTML = v.length ? `<div class="row"><span>Total</span><span></span><b>${sum.toLocaleString('en-US')}</b></div><div class="row"><span>Average</span><span></span><b>${(sum / v.length).toLocaleString('en-US', { maximumFractionDigits: 2 })}</b></div><div class="row"><span>Answers</span><span></span><b>${v.length}</b></div>` : '<p class="empty">No data yet</p>';
-    } else if (CHOICE(fl)) bars(el, tally(f, fl));
+    } else bars(el, tally(f, fl).slice(0, 12));
   }
+  renderSkus(f);
   $('log').innerHTML = f.map(r => `<tr data-id="${esc(r.id)}"><td>${esc(fmtDate(r.created_at))}</td>${LOGF.map((fl, i) => `<td>${i ? '' : '<b>'}${esc(show(r.data?.[fl.id]))}${i ? '' : '</b>'}</td>`).join('')}<td>${esc(r.rep || '—')}</td></tr>`).join('');
   $('logEmpty').style.display = f.length ? 'none' : 'block';
   if (current && $('ov').classList.contains('show')) { rows.some(x => x.id === current) ? showDetail(current, rows) : closeDetail(); }
+}
+const PER_WEEK = { Day: 7, Week: 1, Month: 12 / 52 };
+function renderSkus(f) {
+  const rf = REP[0]; if (!rf) { $('skuPanel').classList.add('hide'); return; }
+  const g = {}; let n = 0;
+  for (const r of f) for (const s of (r.data?.[rf.id] || [])) {
+    n++; const key = String(s.name || '').trim().toLowerCase(); if (!key) continue;
+    const a = g[key] || (g[key] = { name: String(s.name).trim(), clients: new Set(), prices: [], wk: 0 });
+    a.clients.add(r.id);
+    if (typeof s.price === 'number') a.prices.push(s.price);
+    if (typeof s.cons === 'number') a.wk += s.cons * (PER_WEEK[s.consPer] ?? 1);
+  }
+  $('kSkus').textContent = n;
+  const list = Object.values(g).sort((a, b) => b.clients.size - a.clients.size || b.wk - a.wk);
+  const f2 = x => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  $('skuAgg').innerHTML = list.map(a => { const p = a.prices, avg = p.length ? p.reduce((s, x) => s + x, 0) / p.length : null;
+    return `<tr><td><b>${esc(a.name)}</b></td><td>${a.clients.size}</td><td>${avg == null ? '—' : f2(avg)}</td><td>${p.length ? f2(Math.min(...p)) + ' – ' + f2(Math.max(...p)) : '—'}</td><td>${a.wk ? Math.round(a.wk).toLocaleString('en-US') : '—'}</td></tr>`; }).join('');
+  $('skuEmpty').style.display = list.length ? 'none' : 'block';
 }
 for (const id of ['fPeriod', 'fRep']) $(id).addEventListener('change', render);
 $('q').addEventListener('input', render);
@@ -244,9 +302,16 @@ $('log').addEventListener('click', e => { const tr = e.target.closest('tr[data-i
 
 $('copy').addEventListener('click', async () => {
   const cell = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
-  const lines = [['Date', 'Rep', ...ALL.map(f => f.label)].join('\t'),
-    ...filtered().slice().reverse().map(r => [new Date(r.created_at).toLocaleString('en-GB'), r.rep || '', ...ALL.map(f => show(r.data?.[f.id]))].map(cell).join('\t'))];
-  try { await navigator.clipboard.writeText(lines.join('\n')); $('copyMsg').textContent = `Copied ${lines.length - 1} visits — paste into Excel.`; }
+  const flat = ALL.filter(f => f.type !== 'repeat'), rf = REP[0];
+  const head = ['Date', 'Rep', ...flat.map(f => f.label), ...(rf ? rf.fields.map(x => x.label) : [])];
+  const lines = [head.join('\t')];
+  for (const r of filtered().slice().reverse()) {
+    const base = [new Date(r.created_at).toLocaleString('en-GB'), r.rep || '', ...flat.map(f => show(r.data?.[f.id]))];
+    const skus = rf ? (r.data?.[rf.id] || []) : [];
+    if (!skus.length) lines.push([...base, ...(rf ? rf.fields.map(() => '') : [])].map(cell).join('\t'));
+    for (const s of skus) lines.push([...base, ...rf.fields.map(x => s[x.id])].map(cell).join('\t'));
+  }
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('copyMsg').textContent = `Copied ${lines.length - 1} rows (one per SKU) — paste into Excel.`; }
   catch (e) { $('copyMsg').textContent = 'Copy was blocked by the browser.'; }
 });
 
@@ -260,6 +325,7 @@ function showDetail(id, list) {
   const ed = r.updated_at && new Date(r.updated_at) - new Date(r.created_at) > 60000;
   $('dSub').textContent = `${fmtDate(r.created_at)}${r.rep ? ' · by ' + r.rep : ''}${ed ? ' · edited ' + fmtDate(r.updated_at) : ''}`;
   $('dList').innerHTML = ALL.filter(f => f !== TITLE).filter(f => { const v = r.data?.[f.id]; return v != null && v !== '' && !(Array.isArray(v) && !v.length); }).map(f => {
+    if (f.type === 'repeat') return `<dt class="full" style="grid-column:1/-1">${esc(f.label)}</dt><dd style="grid-column:1/-1"><table class="stack"><thead><tr>${f.fields.filter(x => x.id !== 'consPer').map(x => `<th>${esc(x.label)}</th>`).join('')}</tr></thead><tbody>${r.data[f.id].map(s => `<tr>${f.fields.filter(x => x.id !== 'consPer').map(x => `<td>${esc(x.id === 'cons' && s.cons != null ? s.cons + ' / ' + (s.consPer || 'week').toLowerCase() : show(s[x.id]))}</td>`).join('')}</tr>`).join('')}</tbody></table></dd>`;
     const v = show(r.data[f.id]);
     const val = f.type === 'url' && /^https:\/\//i.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open link</a>` : esc(v);
     return `<dt>${esc(f.label)}</dt><dd>${val}</dd>`;
@@ -273,7 +339,7 @@ $('ov').addEventListener('click', e => { if (e.target.id === 'ov') closeDetail()
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('ov').classList.contains('show')) closeDetail(); });
 $('dEdit').addEventListener('click', () => {
   const r = detailList.find(x => x.id === current); if (!r) return;
-  fillForm(r.data || {}); editing = r.id; $('editBanner').classList.remove('hide'); $('save').textContent = 'Update visit'; msg('');
+  fillForm(r.data || {}); editing = r.id; $('editBanner').classList.remove('hide'); $('save').textContent = 'Update entry'; msg('');
   store.set('lb_draft', { editing, data: readForm() });
   closeDetail(); location.hash = 'visit'; scrollTo({ top: 0 });
 });

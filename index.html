@@ -52,6 +52,10 @@ textarea{min-height:110px;resize:vertical}
 .msg{font-weight:600}.msg.ok{color:var(--ok)}.msg.err{color:var(--acc)}
 .note{margin-bottom:16px;padding:12px 16px;border-radius:12px;background:var(--band);color:var(--bandink);font-weight:600}
 .empty{color:var(--mute);font-size:14px}
+.rep-row{position:relative;border:1.5px solid var(--line);border-radius:14px;padding:16px;margin-top:12px;background:var(--bg)}
+.rep-row h4{margin:0 0 10px;font:600 16px/1.2 Outfit,sans-serif}
+.rep-row .rm{position:absolute;top:10px;right:10px;min-height:40px;padding:0 12px}
+.addrow{margin-top:12px;width:100%}
 
 .gate{max-width:420px;margin:8vh auto 0;padding:0 16px}
 .gate h1{font-size:40px;margin-bottom:8px}
@@ -127,12 +131,12 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--card)}
 </header>
 <main>
 <section id="v-visit" class="wrap hide">
-  <div class="note hide" id="editBanner">Editing a saved visit — saving will update it.</div>
+  <div class="note hide" id="editBanner">Editing a saved entry — saving will update it.</div>
   <div class="note hide" id="outboxNote"></div>
   <form id="f" novalidate autocomplete="off" style="max-width:760px">
     <div id="sections"></div>
     <div class="bar">
-      <button class="btn primary" type="submit" id="save">Save visit</button>
+      <button class="btn primary" type="submit" id="save">Save entry</button>
       <button class="btn ghost" type="button" id="clear">Clear</button>
       <span id="msg" class="msg" role="status"></span>
     </div>
@@ -140,9 +144,9 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--card)}
 </section>
 
 <section id="v-mine" class="wrap hide">
-  <div class="head"><h1>My recent visits</h1></div>
+  <div class="head"><h1>My entries</h1><a class="btn primary" href="#visit" id="newEntry" style="display:inline-flex;align-items:center;text-decoration:none">+ New entry</a></div>
   <table class="stack"><thead id="mineHead"></thead><tbody id="mine"></tbody></table>
-  <p class="empty" id="mineEmpty">No visits yet.</p>
+  <p class="empty" id="mineEmpty">No entries yet. Tap “New entry” at each client.</p>
 </section>
 
 <section id="v-results" class="wrap hide">
@@ -154,17 +158,19 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--card)}
     </div>
   </div>
   <div class="kpis">
-    <div class="kpi"><span>Visits</span><b id="kVisits">0</b></div>
+    <div class="kpi"><span>Clients visited</span><b id="kVisits">0</b></div>
     <div class="kpi"><span>Today</span><b id="kToday">0</b></div>
     <div class="kpi"><span>Last 7 days</span><b id="kWeek">0</b></div>
+    <div class="kpi"><span>SKUs recorded</span><b id="kSkus">0</b></div>
   </div>
   <div class="cols">
-    <div class="panel"><h3>Visits per day (last 14 days)</h3><div id="cDays"></div></div>
+    <div class="panel"><h3>Entries per day (last 14 days)</h3><div id="cDays"></div></div>
     <div class="panel"><h3>By rep</h3><div id="cRep"></div></div>
   </div>
   <div class="cols" id="auto"></div>
+  <div class="panel" id="skuPanel" style="margin-bottom:24px"><h3>SKUs across clients</h3><div class="scroll" style="overflow-x:auto"><table><thead><tr><th>SKU</th><th>Clients</th><th>Avg price (EGP)</th><th>Price range</th><th>Total consumption / week</th></tr></thead><tbody id="skuAgg"></tbody></table></div><p class="empty" id="skuEmpty">No SKUs yet.</p></div>
   <div class="logbar">
-    <h3>Visit log</h3>
+    <h3>Client log</h3>
     <div class="filters">
       <input id="q" type="search" placeholder="Search" aria-label="Search">
       <button class="btn ghost" id="copy" type="button">Copy for Excel</button>
@@ -172,7 +178,7 @@ tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--card)}
   </div>
   <div id="copyMsg" class="empty" role="status"></div>
   <table class="stack"><thead id="logHead"></thead><tbody id="log"></tbody></table>
-  <p class="empty" id="logEmpty">No visits yet. They appear here within seconds of being saved.</p>
+  <p class="empty" id="logEmpty">No entries yet. They appear here within seconds of being saved.</p>
 </section>
 
 <section id="v-team" class="wrap hide">

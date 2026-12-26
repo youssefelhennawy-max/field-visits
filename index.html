@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f2b33d">
+<title>Logi&amp;Bake field visits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110c);--ink:light-dark(#22170c,#f6ecdf);--mute:light-dark(#6f5f4e,#b8a690);--line:light-dark(#eadfd0,#3a2f22);--band:light-dark(#f2b33d,#3b2a10);--bandink:light-dark(#22170c,#ffd37a);--card:light-dark(#fbf6ee,#1f1811);--acc:light-dark(#b3261e,#ff6b5e);--ok:light-dark(#2f7d32,#7fd483)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--band);color:var(--bandink);padding:18px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.brand{font:700 26px/1 Outfit,sans-serif}
+.who{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600}
+.who button{background:transparent;border:1.5px solid currentColor;border-radius:10px;padding:6px 12px;min-height:36px;color:inherit;font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mute);margin-right:6px}
+.dot.on{background:var(--ok)}.dot.bad{background:var(--acc)}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav a{flex:1 0 auto;max-width:200px;text-align:center;padding:12px 14px;border-radius:12px 12px 0 0;color:inherit;text-decoration:none;font-weight:600;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main section{padding:24px 0 60px}
+
+fieldset{border:0;margin:0 0 22px;padding:20px;background:var(--card);border-radius:16px}
+legend{font:600 20px/1.1 Outfit,sans-serif;padding:0;margin-bottom:14px;float:left;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;clear:both}
+.fld{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.req{color:var(--acc)}
+input,select,textarea{display:block;width:100%;margin-top:6px;font-size:16px;padding:11px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:110px;resize:vertical}
+.full{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips input{position:absolute;opacity:0;width:1px;height:1px;margin:0;min-height:0}
+.chips label{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-weight:500;cursor:pointer}
+.chips input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips input:focus-visible+label{outline:3px solid var(--acc);outline-offset:2px}
+.bar{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 0;background:var(--bg);border-top:1px solid var(--line)}
+.btn{min-height:48px;padding:0 22px;border-radius:12px;border:0;font-weight:600}
+.primary{background:var(--acc);color:#fff;font-size:17px}
+.ghost{background:transparent;border:1.5px solid var(--line)}
+.danger{background:transparent;border:1.5px solid var(--acc);color:var(--acc)}
+.msg{font-weight:600}.msg.ok{color:var(--ok)}.msg.err{color:var(--acc)}
+.note{margin-bottom:16px;padding:12px 16px;border-radius:12px;background:var(--band);color:var(--bandink);font-weight:600}
+.empty{color:var(--mute);font-size:14px}
+
+.gate{max-width:420px;margin:8vh auto 0;padding:0 16px}
+.gate h1{font-size:40px;margin-bottom:8px}
+.gate p{color:var(--mute);margin:0 0 20px}
+.gate .btn{width:100%;margin-top:16px}
+
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.head h1{font-size:clamp(28px,5vw,44px)}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters select,.filters input{width:auto;margin:0;min-width:130px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-bottom:24px}
+.kpi{background:var(--card);border-radius:16px;padding:16px 18px}
+.kpi b{display:block;font:700 clamp(30px,5vw,42px)/1 Outfit,sans-serif;margin-top:6px}
+.kpi span{font-size:14px;color:var(--mute);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-bottom:24px}
+.panel{background:var(--card);border-radius:16px;padding:18px}
+.panel h3{font-size:19px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.track{height:14px;border-radius:7px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden}
+.fill{height:100%;background:var(--ink);border-radius:7px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+tbody tr[data-id]{cursor:pointer}tbody tr[data-id]:hover{background:var(--card)}
+.logbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.logbar h3{font-size:19px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#ov.show{display:flex}
+#sheet{background:var(--bg);width:min(720px,100%);max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:22px 20px 28px}
+#sheet h2{font-size:28px;margin-bottom:4px}
+#sheet dl{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:8px 14px;margin:18px 0;font-size:15px}
+#sheet dt{color:var(--mute);font-weight:600}#sheet dd{margin:0;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+@media(min-width:760px){#ov{align-items:center}#sheet{border-radius:20px}}
+</style>
+</head>
+<body>
+
+<!-- ======= sign-in / first-run ======= -->
+<div id="gateLogin" class="gate hide">
+  <h1>Logi&amp;Bake field visits</h1>
+  <p>Enter your access code.</p>
+  <form id="fLogin" novalidate>
+    <label class="fld">Access code<input id="loginCode" type="password" autocomplete="current-password" inputmode="text"></label>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="msg err" id="loginMsg" role="status"></p>
+  </form>
+</div>
+<div id="gateSetup" class="gate hide">
+  <h1>First-time setup</h1>
+  <p>Create the admin access code. You'll use it to see results and add your sales reps.</p>
+  <form id="fSetup" novalidate>
+    <label class="fld">Your name<input id="setupName" autocomplete="name"></label>
+    <label class="fld" style="margin-top:14px">New admin code (6+ characters)<input id="setupCode" type="password" autocomplete="new-password"></label>
+    <label class="fld" style="margin-top:14px">Repeat code<input id="setupCode2" type="password" autocomplete="new-password"></label>
+    <button class="btn primary" type="submit">Create admin</button>
+    <p class="msg err" id="setupMsg" role="status"></p>
+  </form>
+</div>
+
+<!-- ======= app ======= -->
+<div id="app" class="hide">
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">Logi&amp;Bake field visits</div>
+      <div class="who"><span><span class="dot" id="dot"></span><span id="whoName"></span></span><button id="signOut" type="button">Sign out</button></div>
+    </div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<main>
+<section id="v-visit" class="wrap hide">
+  <div class="note hide" id="editBanner">Editing a saved visit — saving will update it.</div>
+  <div class="note hide" id="outboxNote"></div>
+  <form id="f" novalidate autocomplete="off" style="max-width:760px">
+    <div id="sections"></div>
+    <div class="bar">
+      <button class="btn primary" type="submit" id="save">Save visit</button>
+      <button class="btn ghost" type="button" id="clear">Clear</button>
+      <span id="msg" class="msg" role="status"></span>
+    </div>
+  </form>
+</section>
+
+<section id="v-mine" class="wrap hide">
+  <div class="head"><h1>My recent visits</h1></div>
+  <table class="stack"><thead id="mineHead"></thead><tbody id="mine"></tbody></table>
+  <p class="empty" id="mineEmpty">No visits yet.</p>
+</section>
+
+<section id="v-results" class="wrap hide">
+  <div class="head">
+    <h1 id="headline">Live results</h1>
+    <div class="filters">
+      <select id="fPeriod" aria-label="Period"><option value="all">All time</option><option value="0">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
+      <select id="fRep" aria-label="Rep"><option value="">All reps</option></select>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Visits</span><b id="kVisits">0</b></div>
+    <div class="kpi"><span>Today</span><b id="kToday">0</b></div>
+    <div class="kpi"><span>Last 7 days</span><b id="kWeek">0</b></div>
+  </div>
+  <div class="cols">
+    <div class="panel"><h3>Visits per day (last 14 days)</h3><div id="cDays"></div></div>
+    <div class="panel"><h3>By rep</h3><div id="cRep"></div></div>
+  </div>
+  <div class="cols" id="auto"></div>
+  <div class="logbar">
+    <h3>Visit log</h3>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search" aria-label="Search">
+      <button class="btn ghost" id="copy" type="button">Copy for Excel</button>
+    </div>
+  </div>
+  <div id="copyMsg" class="empty" role="status"></div>
+  <table class="stack"><thead id="logHead"></thead><tbody id="log"></tbody></table>
+  <p class="empty" id="logEmpty">No visits yet. They appear here within seconds of being saved.</p>
+</section>
+
+<section id="v-team" class="wrap hide">
+  <div class="head"><h1>Team &amp; access codes</h1></div>
+  <div class="cols">
+    <div class="panel">
+      <h3>Add a person</h3>
+      <form id="fAdd" novalidate>
+        <div class="grid">
+          <label class="fld">Name<input id="addName"></label>
+          <label class="fld">Role<select id="addRole"><option value="rep">Sales rep — fills in visits</option><option value="admin">Admin — sees results</option></select></label>
+          <label class="fld full">Their access code (6+ characters)<input id="addCode" autocomplete="off"></label>
+        </div>
+        <div class="bar" style="position:static;border:0;padding-bottom:0"><button class="btn primary" type="submit">Add</button><span id="addMsg" class="msg" role="status"></span></div>
+      </form>
+    </div>
+    <div class="panel">
+      <h3>People</h3>
+      <table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody id="team"></tbody></table>
+      <p id="teamMsg" class="msg err" role="status"></p>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<div id="ov" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div id="sheet">
+    <h2 id="dTitle"></h2>
+    <div id="dSub" class="empty"></div>
+    <dl id="dList"></dl>
+    <div class="acts">
+      <button class="btn primary" id="dEdit" type="button">Edit</button>
+      <button class="btn danger" id="dDel" type="button">Delete</button>
+      <button class="btn ghost" id="dClose" type="button">Close</button>
+    </div>
+    <p id="dMsg" class="msg err" role="status"></p>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -353,10 +353,23 @@ $('dDel').addEventListener('click', async () => {
 async function loadTeam() {
   try {
     const us = await rpc('list_users', { p_code: me.code }) || [];
-    $('team').innerHTML = us.map(u => `<tr><td>${esc(u.name)}</td><td>${u.role === 'admin' ? 'Admin' : 'Sales rep'}</td><td>${u.active ? 'Active' : 'Switched off'}</td><td>${u.id === me.id ? '' : `<button class="btn ghost" style="min-height:40px;padding:0 12px" data-u="${esc(u.id)}" data-a="${u.active ? '0' : '1'}">${u.active ? 'Switch off' : 'Switch on'}</button>`}</td></tr>`).join('');
-    $('teamMsg').textContent = '';
+    $('team').innerHTML = us.map(u => `<tr><td>${esc(u.name)}</td><td>${u.role === 'admin' ? 'Admin' : 'Sales rep'}</td><td>${u.active ? 'Active' : 'Switched off'}</td><td style="white-space:nowrap"><button class="btn ghost" style="min-height:40px;padding:0 12px" data-code="${esc(u.id)}" data-n="${esc(u.name)}">Change code</button> ${u.id === me.id ? '' : `<button class="btn ghost" style="min-height:40px;padding:0 12px" data-u="${esc(u.id)}" data-a="${u.active ? '0' : '1'}">${u.active ? 'Switch off' : 'Switch on'}</button>`}</td></tr><tr class="hide" id="cc_${esc(u.id)}"><td colspan="4"><form data-cc="${esc(u.id)}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:end"><label class="fld" style="flex:1 1 200px">New code for ${esc(u.name)} (6+ characters)<input autocomplete="off"></label><button class="btn primary" type="submit">Save code</button></form></td></tr>`).join('');
   } catch (err) { authFail(err); $('teamMsg').textContent = err.server ? err.message : 'No connection.'; }
 }
+$('team').addEventListener('click', e => {
+  const c = e.target.closest('button[data-code]'); if (!c) return;
+  const row = $('cc_' + c.dataset.code); row.classList.toggle('hide'); row.querySelector('input').focus();
+});
+$('team').addEventListener('submit', async e => {
+  const f = e.target.closest('form[data-cc]'); if (!f) return; e.preventDefault();
+  const id = f.dataset.cc, code = f.querySelector('input').value.trim();
+  if (code.length < 6) { $('teamMsg').textContent = 'Code needs 6+ characters.'; return; }
+  try {
+    await rpc('set_user_code', { p_code: me.code, p_id: id, p_new_code: code });
+    if (id === me.id) { me.code = code; store.set('lb_session', me); }
+    $('teamMsg').className = 'msg ok'; $('teamMsg').textContent = 'Code changed. The old code no longer works.'; loadTeam();
+  } catch (err) { $('teamMsg').className = 'msg err'; $('teamMsg').textContent = err.message; }
+});
 $('team').addEventListener('click', async e => {
   const b = e.target.closest('button[data-u]'); if (!b) return;
   try { await rpc('set_user_active', { p_code: me.code, p_id: b.dataset.u, p_active: b.dataset.a === '1' }); loadTeam(); }
